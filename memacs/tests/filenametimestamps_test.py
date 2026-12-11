@@ -35,7 +35,6 @@ class TestFileNameTimeStamps(unittest.TestCase):
     # --columns-header STRING
     # --custom-header
     # --skip-files-with-no-or-wrong-timestamp
-    # --add-to-time-stamps -> KNOWN BUG; see https://github.com/novoid/Memacs/issues/92 - disabled tests below!
 
     #######################################################################
 
@@ -217,21 +216,37 @@ class TestFileNameTimeStamps(unittest.TestCase):
 
     #######################################################################
 
-    # Disabled for now due to a KNOWN BUG: see https://github.com/novoid/Memacs/issues/92 -> FIXXME
+    def call_add_to_time_stamps(self, *extra_args):
+        argv = ["--add-to-time-stamps", "+2", "--suppress-messages",
+                "--omit-drawers", "--folder", self._tmp_dir, *extra_args]
+        memacs = FileNameTimeStamps(argv=argv)
+        return memacs.test_get_entries()
 
-    # def call_add_to_time_stamps(self):
-    #     argv = "--add-to-time-stamps \"+2\" --suppress-messages --omit-drawers --folder " + self._tmp_dir
-    #     memacs = FileNameTimeStamps(argv=argv.split())
-    #     return memacs.test_get_entries()
-    #
-    # def test_add_to_time_stamps_good_case(self):
-    #     self.assertEqual('** <2019-10-03 Thu 11:55> ' + self.touch_file('2019-10-03T09.55.00 foo.txt'), self.call_add_to_time_stamps()[0])
-    #
-    # def test_add_to_time_stamps_good_timestamp_with_no_second(self):
-    #     self.assertEqual('** <2019-10-03 Thu 11:55> ' + self.touch_file('2019-10-03T09.55 foo.txt'), self.call_add_to_time_stamps()[0])
-    #
-    # def test_add_to_time_stamps_good_datestamp(self):
-    #     self.assertEqual('** <2019-10-02 Wed> ' + self.touch_file('2019-10-02 foo.txt'), self.call_add_to_time_stamps()[0])
+    def test_add_to_time_stamps_good_case(self):
+        link = self.touch_file('2019-10-03T09.55.00 foo.txt')
+        self.assertEqual('** <2019-10-03 Thu 11:55> ' + link,
+                         self.call_add_to_time_stamps()[0])
+
+    def test_add_to_time_stamps_good_timestamp_with_no_second(self):
+        link = self.touch_file('2019-10-03T09.55 foo.txt')
+        self.assertEqual('** <2019-10-03 Thu 11:55> ' + link,
+                         self.call_add_to_time_stamps()[0])
+
+    def test_add_to_time_stamps_good_datestamp(self):
+        link = self.touch_file('2019-10-02 foo.txt')
+        self.assertEqual('** <2019-10-02 Wed> ' + link,
+                         self.call_add_to_time_stamps()[0])
+
+    def test_add_to_time_stamps_datestamp_range(self):
+        link = self.touch_file('2019-05-28--2019-07-24 Test.pdf')
+        self.assertEqual('** <2019-05-28 Tue>--<2019-07-24 Wed> ' + link,
+                         self.call_add_to_time_stamps()[0])
+
+    def test_add_to_time_stamps_inactive_mixed_range(self):
+        link = self.touch_file('2019-10-02T23.55--2019-10-05 foo.txt')
+        entries = self.call_add_to_time_stamps('--inactive-time-stamps')
+        self.assertEqual('** [2019-10-03 Thu 01:55]--[2019-10-05 Sat] ' + link,
+                         entries[0])
 
     #######################################################################
 

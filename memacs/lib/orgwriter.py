@@ -226,13 +226,11 @@ class OrgOutputWriter(object):
 
         ## fix time-stamps (if user wants to)
         if timestamp and self.__timestamp_delta:
-            timestamp = OrgFormat.apply_timedelta_to_org_timestamp(
-                timestamp, float(self.__timestamp_delta)
-            )
+            timestamp = self.__shift_timestamp(timestamp)
 
-        ## a bit of a hack to get inactive time-stamps:
-        ## FIXXME: use OrgFormat method to generate inactive time-stamps in the first place and remove asserts
-        if timestamp and self.__inactive_timestamps and timestamp[0] == '<' and timestamp[-1] == '>':
+        elif (timestamp and self.__inactive_timestamps
+              and timestamp.startswith('<') and timestamp.endswith('>')):
+            # FIXXME: use OrgFormat to generate inactive time-stamps directly
             # FIXXME: very stupid overwriting of active time-stamp
             # with inactive one when inactive option is used and
             # somehow an active time-stamp is delivered somehow:
@@ -250,6 +248,19 @@ class OrgOutputWriter(object):
                                      note,
                                      properties,
                                      tags)
+
+    def __shift_timestamp(self, timestamp):
+        delta = float(self.__timestamp_delta)
+        shifted = []
+        for endpoint in re.split(r'(?<=[>\]])--?(?=[<\[])', timestamp):
+            inactive = self.__inactive_timestamps or endpoint.startswith('[')
+            if ':' in endpoint:
+                endpoint = OrgFormat.apply_timedelta_to_org_timestamp(
+                    endpoint, delta)
+            if inactive and endpoint.startswith('<'):
+                endpoint = '[' + endpoint[1:-1] + ']'
+            shifted.append(endpoint)
+        return '--'.join(shifted)
 
 
     def __append_org_subitem(self,
