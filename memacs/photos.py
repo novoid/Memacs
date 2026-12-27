@@ -6,8 +6,17 @@ import logging
 import os
 import time
 
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from PIL.ExifTags import TAGS
+
+
+def _is_image_file(path):
+    try:
+        with Image.open(path) as img:
+            img.verify()
+    except (OSError, UnidentifiedImageError):
+        return False
+    return True
 from orgformat import OrgFormat
 
 from memacs.lib.memacs import Memacs
@@ -105,6 +114,7 @@ class PhotosMemacs(Memacs):
         logging.debug("handling file %s", filename)
 
         # check if file is an image:
+
         if self.check_image_header(filename) is not None:
             datetime = get_exif_datetime(filename)
             if datetime == None:
